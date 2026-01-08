@@ -1,0 +1,215 @@
+
+
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<audio id="spinSound" src="spin.mp3" preload="auto"></audio>
+<audio id="winSound" src="win.mp3" preload="auto"></audio>
+<meta charset="UTF-8">
+<title>KHẢO SÁT NHẬN QUÀ</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+body{
+  background: url("image.png") center center / cover no-repeat;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  display:flex; justify-content:center; align-items:flex-start;
+  height:100vh;
+  padding-top: 80px;       /* khoảng cách từ trên, có thể tăng giảm */
+  box-sizing: border-box;
+}
+
+.container{
+  background:#225dba;
+  padding:30px;
+  border-radius:24px;
+  width:550px;
+  max-width:90%;
+  text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  border:4px solid #fff; 
+
+   margin-top:330px;
+   right: 50%;
+
+}
+
+.marquee{
+  color:#fffacd;
+  margin-bottom:20px;
+  Font-size:30px;
+  Letter-spacing:10px;
+  animation: blink 1s infinite alternate;
+}
+@keyframes blink{from{opacity:.5}to{opacity:1}}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+
+.cell{
+  background:white;
+  border-radius:14px;
+  aspect-ratio: 1/1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:10px;
+  font-family:'Baloo 2', 'Be Vietnam Pro', sans-serif;
+  font-weight:700;
+  font-size:26px;
+  line-height:1.3;
+
+}
+
+.cell-icon{
+  font-size:50px;
+  line-height:1;
+}
+
+.active{
+  box-shadow:0 0 20px 6px gold;
+  animation: flash .4s infinite alternate;
+}
+@keyframes flash{from{transform:scale(1)}to{transform:scale(1.05)}}
+
+.spin-btn{
+  margin:20px auto 0;
+  width:130px; height:130px;
+  background:#e63946;
+  color:white;
+  border-radius:50%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:25px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+ 
+  <div class="marquee">✨✨✨✨✨✨✨✨✨</div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="spin-btn" id="spin">QUAY</div>
+</div>
+
+<script>
+const TOTAL = {
+  milk:33,
+  figure:100,
+  sticker:300
+}
+
+let state = JSON.parse(localStorage.getItem("stock")) || {
+  milk:TOTAL.milk,
+  figure:TOTAL.figure,
+  sticker:TOTAL.sticker,
+  win:{milk:0,figure:0,sticker:0}
+}
+
+localStorage.setItem("stock",JSON.stringify(state))
+
+const prizes = [
+  {key:"sticker", text:"STICKER", icon:"🐄"},
+  {key:"milk",    text:"SET 3 HỘP SỮA",   icon:"🥛"},
+  {key:"sticker", text:"STICKER", icon:"🐄"},
+  {key:"figure",  text:"TÚI MÙ",      icon:"🍬"},
+  {key:"figure",  text:"TÚI MÙ",      icon:"🍬"},
+  {key:"sticker", text:"STICKER", icon:"🐄"},
+  {key:"sticker", text:"STICKER", icon:"🐄"},
+  {key:"figure",  text:"TÚI MÙ",      icon:"🍬"},
+  {key:"milk",    text:"SET 3 HỘP SỮA",   icon:"🥛"}
+]
+
+
+// random layout
+
+const grid = document.getElementById("grid")
+
+prizes.forEach(p=>{
+  const d = document.createElement("div")
+  d.className = "cell"
+  d.innerHTML = `
+    <div class="cell-text">${p.text}</div>
+    <div class="cell-icon">${p.icon}</div>
+  `
+  grid.appendChild(d)
+})
+
+const cells=[...document.querySelectorAll(".cell")]
+const spin=document.getElementById("spin")
+
+function pickPrize(){
+  const pool = []
+
+  prizes.forEach((p, i) => {
+    const count = state[p.key]
+    for(let k = 0; k < count; k++){
+      pool.push(i)
+    }
+  })
+
+  if(pool.length === 0) return null
+
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
+
+spin.onclick = () => {
+  document.getElementById("spinSound").currentTime = 0
+  document.getElementById("spinSound").play()
+
+spin.style.pointerEvents = "none"
+spin.style.opacity = "0.6"
+
+  const target = pickPrize()
+  if (target === null) {
+    return
+  }
+
+  let i = 0
+  const cycles = 5
+  const rounds = cycles * 9 + target
+
+  const timer = setInterval(() => {
+    cells.forEach(c => c.classList.remove("active"))
+    cells[i % 9].classList.add("active")
+    i++
+
+    if (i > rounds) {
+      clearInterval(timer)
+spin.style.pointerEvents = "auto"
+spin.style.opacity = "1"
+      document.getElementById("spinSound").pause()
+
+      const prize = prizes[target]   // ⭐ TRÙNG UI 100%
+      state[prize.key]--
+      state.win[prize.key]++
+
+      localStorage.setItem("stock", JSON.stringify(state))
+
+      confetti({ particleCount:300, spread:120 })
+      document.getElementById("winSound").currentTime = 0
+      document.getElementById("winSound").play()
+    }
+  }, 70)
+}
+
+window.addEventListener("storage", (e) => {
+  if(e.key === "forceReset"){
+    location.reload()
+  }
+})
+</script>
+
+</body>
+</html>
+
